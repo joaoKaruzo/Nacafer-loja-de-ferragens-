@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin — Nacafer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800;900&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"/>
+
+  <!-- ── FIREBASE (CDN compat) ── -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="firebase-config.js"></script>
+  <style>
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+    :root {
+      --red:      #9B1C1C;
+      --red-dark: #6B0F0F;
+      --gold:     #D4A017;
+      --gold-lt:  #F0C040;
+      --dark:     #111;
+      --bg:       #f4f4f4;
+      --surface:  #fff;
+      --border:   #e0e0e0;
+      --muted:    #777;
+      --green:    #1a7a3a;
+      --font-d:   'Barlow Condensed', sans-serif;
+      --font-b:   'Barlow', sans-serif;
+      --radius:   6px;
+      --shadow:   0 2px 16px rgba(0,0,0,0.10);
+    }
+
+    body { font-family:var(--font-b); background:var(--bg); color:var(--dark); min-height:100vh; }
+
+    /* ── TOP BAR ── */
+    .admin-topbar {
+      background: var(--dark);
+      border-bottom: 3px solid var(--gold);
+      padding: 0 2rem;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .admin-logo {
+      font-family: var(--font-d);
+      font-size: 1.8rem;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      color: var(--gold);
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+    }
+    .admin-logo span { color: #fff; }
+    .admin-logo-badge {
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      background: var(--red);
+      color: #fff;
+      padding: 0.2rem 0.55rem;
+      border-radius: 4px;
+    }
+    .admin-back {
+      font-family: var(--font-d);
+      font-size: 0.9rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.6);
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: color 0.2s;
+    }
+    .admin-back:hover { color: var(--gold); }
+
+    /* ── LAYOUT ── */
+    .admin-wrap {
+      max-width: 1300px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 4rem;
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 2rem;
+      align-items: start;
+    }
+
+    /* ── CARD ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .card-header {
+      background: var(--red-dark);
+      padding: 1rem 1.4rem;
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+    }
+    .card-header h2 {
+      font-family: var(--font-d);
+      font-size: 1.2rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--gold);
+    }
+    .card-header i { color: var(--gold); font-size: 1rem; }
+    .card-body { padding: 1.4rem; }
+
+    /* ── FORM ── */
+    .form-group { margin-bottom: 1rem; }
+    .form-group label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 0.35rem;
+    }
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      width: 100%;
+      padding: 0.6rem 0.85rem;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      font-family: var(--font-b);
+      font-size: 0.92rem;
+      color: var(--dark);
+      background: #fafafa;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      outline: none;
+    }
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus {
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(212,160,23,0.15);
+      background: #fff;
+    }
+    .form-group textarea { resize: vertical; min-height: 72px; }
+    .form-group .hint {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 0.25rem;
+      line-height: 1.4;
+    }
+
+    /* ── FORM ROW ── */
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
+
+    /* ── BUTTONS ── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-family: var(--font-d);
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      border: none;
+      border-radius: var(--radius);
+      cursor: pointer;
+      padding: 0.65rem 1.2rem;
+      transition: all 0.2s;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-lt), var(--gold));
+      color: var(--dark);
+      width: 100%;
+      justify-content: center;
+      font-size: 1.05rem;
+      padding: 0.8rem;
+      box-shadow: 0 3px 12px rgba(212,160,23,0.3);
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(212,160,23,0.4); }
+    .btn-secondary {
+      background: #f0f0f0;
+      color: var(--muted);
+      width: 100%;
+      justify-content: center;
+      margin-top: 0.5rem;
+    }
+    .btn-secondary:hover { background: #e4e4e4; color: var(--dark); }
+    .btn-edit {
+      background: #e8f4fd;
+      color: #1565c0;
+      font-size: 0.78rem;
+      padding: 0.35rem 0.7rem;
+    }
+    .btn-edit:hover { background: #1565c0; color: #fff; }
+    .btn-delete {
+      background: #fdecea;
+      color: var(--red);
+      font-size: 0.78rem;
+      padding: 0.35rem 0.7rem;
+    }
+    .btn-delete:hover { background: var(--red); color: #fff; }
+
+    /* ── EDITING STATE ── */
+    .card.editing .card-header { background: #1565c0; }
+    .card.editing .card-header h2,
+    .card.editing .card-header i { color: #fff; }
+    .edit-banner {
+      display: none;
+      background: #e8f4fd;
+      border-left: 4px solid #1565c0;
+      padding: 0.55rem 1rem;
+      font-size: 0.82rem;
+      color: #1565c0;
+      font-weight: 600;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .edit-banner.visible { display: flex; }
+
+    /* ── STATS BAR ── */
+    .stats-bar {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1rem;
+      margin-bottom: 0.5rem;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem 1.2rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      box-shadow: var(--shadow);
+    }
+    .stat-icon {
+      width: 44px; height: 44px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      flex-shrink: 0;
+    }
+    .stat-icon.red   { background: #fdecea; color: var(--red); }
+    .stat-icon.gold  { background: #fff8e1; color: var(--gold); }
+    .stat-icon.blue  { background: #e8f4fd; color: #1565c0; }
+    .stat-icon.green { background: #e8f5e9; color: var(--green); }
+    .stat-info strong {
+      font-family: var(--font-d);
+      font-size: 1.6rem;
+      font-weight: 900;
+      color: var(--dark);
+      display: block;
+      line-height: 1;
+    }
+    .stat-info span { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+
+    /* ── TABLE ── */
+    .table-wrap { overflow-x: auto; }
+    .table-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 1rem 1.4rem 0.8rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .table-search {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: #fafafa;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 0.4rem 0.8rem;
+      flex: 1;
+      max-width: 300px;
+    }
+    .table-search i { color: var(--muted); font-size: 0.85rem; }
+    .table-search input {
+      border: none;
+      background: transparent;
+      font-family: var(--font-b);
+      font-size: 0.88rem;
+      color: var(--dark);
+      outline: none;
+      width: 100%;
+    }
+    .table-count {
+      font-size: 0.78rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+    thead th {
+      background: #f8f8f8;
+      padding: 0.7rem 0.9rem;
+      text-align: left;
+      font-family: var(--font-d);
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      border-bottom: 2px solid var(--border);
+      white-space: nowrap;
+    }
+    tbody tr {
+      border-bottom: 1px solid var(--border);
+      transition: background 0.15s;
+    }
+    tbody tr:hover { background: #fafafa; }
+    tbody tr.highlighted { background: #fff8e1; }
+    td { padding: 0.7rem 0.9rem; vertical-align: middle; }
+
+    .td-img img {
+      width: 48px; height: 48px;
+      object-fit: cover;
+      border-radius: 6px;
+      background: #f0ede8;
+      border: 1px solid var(--border);
+    }
+    .td-name {
+      font-weight: 600;
+      color: var(--dark);
+      max-width: 200px;
+    }
+    .td-name small {
+      display: block;
+      font-weight: 400;
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .td-price {
+      font-family: var(--font-d);
+      font-size: 1.05rem;
+      font-weight: 900;
+      color: var(--red);
+      white-space: nowrap;
+    }
+    .td-cat {
+      white-space: nowrap;
+    }
+    .cat-pill {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      background: #f0ede8;
+      color: var(--muted);
+      padding: 0.18rem 0.55rem;
+      border-radius: 100px;
+    }
+    .td-actions { white-space: nowrap; display: flex; gap: 0.4rem; }
+
+    /* ── EMPTY STATE ── */
+    .empty-state {
+      text-align: center;
+      padding: 3rem 2rem;
+      color: var(--muted);
+    }
+    .empty-state i { font-size: 2.5rem; opacity: 0.2; margin-bottom: 0.8rem; display: block; }
+    .empty-state p { font-family: var(--font-d); font-size: 1rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+
+    /* ── BADGES ── */
+    .badge-red   { background:#C0392B; color:#fff; }
+    .badge-gold  { background:#D4A017; color:#1A1008; }
+    .badge-dark  { background:#1A1008; color:#D4A017; }
+    .badge-green { background:#15803d; color:#fff; }
+    .badge-blue  { background:#1d4ed8; color:#fff; }
+    .product-badge {
+      display: inline-flex; align-items: center;
+      font-size: 0.68rem; font-weight: 800;
+      letter-spacing: 0.08em; text-transform: uppercase;
+      padding: 0.2rem 0.55rem; border-radius: 100px;
+      white-space: nowrap;
+    }
+
+    /* ── TOAST ── */
+    .toast-admin {
+      position: fixed;
+      bottom: 2rem; left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--dark);
+      color: var(--gold);
+      font-family: var(--font-d);
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      padding: 0.7rem 1.5rem;
+      border-radius: 100px;
+      border: 1.5px solid var(--gold);
+      display: flex; align-items: center; gap: 0.5rem;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.25s, transform 0.25s;
+      z-index: 999;
+      white-space: nowrap;
+    }
+    .toast-admin.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* ── CONFIRM DIALOG ── */
+    .confirm-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 900;
+      display: none; align-items: center; justify-content: center;
+    }
+    .confirm-overlay.open { display: flex; }
+    .confirm-box {
+      background: #fff;
+      border-radius: 12px;
+      padding: 2rem;
+      max-width: 380px;
+      width: 90%;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+      text-align: center;
+    }
+    .confirm-box i { font-size: 2.5rem; color: var(--red); margin-bottom: 1rem; }
+    .confirm-box h3 {
+      font-family: var(--font-d);
+      font-size: 1.3rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      color: var(--dark);
+      margin-bottom: 0.5rem;
+    }
+    .confirm-box p { font-size: 0.9rem; color: var(--muted); margin-bottom: 1.5rem; }
+    .confirm-actions { display: flex; gap: 0.8rem; }
+    .confirm-actions .btn { flex: 1; justify-content: center; }
+    .btn-confirm-delete { background: var(--red); color: #fff; }
+    .btn-confirm-delete:hover { background: #7a1010; }
+    .btn-confirm-cancel { background: #f0f0f0; color: var(--muted); }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 900px) {
+      .admin-wrap { grid-template-columns: 1fr; }
+      .stats-bar { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 580px) {
+      .stats-bar { grid-template-columns: 1fr; }
+      .form-row  { grid-template-columns: 1fr; }
+      .admin-wrap { padding: 1rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── TOP BAR ── -->
+<div class="admin-topbar">
+  <a href="index.html" class="admin-logo">
+    NAC<span>AFER</span>
+    <span class="admin-logo-badge">Admin</span>
+  </a>
+  <a href="index.html" class="admin-back">
+    <i class="fa-solid fa-arrow-left"></i> Voltar ao site
+  </a>
+</div>
+
+<!-- ── WRAP ── -->
+<div class="admin-wrap">
+
+  <!-- STATS -->
+  <div class="stats-bar">
+    <div class="stat-card">
+      <div class="stat-icon red"><i class="fa-solid fa-box"></i></div>
+      <div class="stat-info">
+        <strong id="statTotal">0</strong>
+        <span>Produtos cadastrados</span>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon gold"><i class="fa-solid fa-layer-group"></i></div>
+      <div class="stat-info">
+        <strong id="statCats">0</strong>
+        <span>Categorias em uso</span>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon blue"><i class="fa-solid fa-magnifying-glass"></i></div>
+      <div class="stat-info">
+        <strong id="statTags">0</strong>
+        <span>Com tags cadastradas</span>
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon green"><i class="fa-solid fa-database"></i></div>
+      <div class="stat-info">
+        <strong id="statStorage">0 kb</strong>
+        <span>Usado no LocalStorage</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- FORM -->
+  <div class="card" id="formCard">
+    <div class="cart-header card-header">
+      <i class="fa-solid fa-plus-circle"></i>
+      <h2 id="formTitle">Novo Produto</h2>
+    </div>
+
+    <div class="edit-banner" id="editBanner">
+      <i class="fa-solid fa-pen"></i>
+      <span>Modo edição — altere os campos e clique em Salvar</span>
+    </div>
+
+    <div class="card-body">
+      <input type="hidden" id="editId"/>
+
+      <div class="form-group">
+        <label>Nome do Produto *</label>
+        <input type="text" id="fNome" placeholder="Ex: Furadeira de Impacto 800W"/>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Preço (R$) *</label>
+          <input type="number" id="fPreco" placeholder="299.90" step="0.01" min="0"/>
+        </div>
+        <div class="form-group">
+          <label>Categoria *</label>
+          <select id="fCategoria">
+            <option value="">Selecione...</option>
+            <option>Promoção</option>
+            <option>Ferragens</option>
+            <option>Ferramentas Manuais</option>
+            <option>Discos</option>
+            <option>Materiais para Construção</option>
+            <option>Materiais Elétricos</option>
+            <option>Material Hidráulico</option>
+            <option>Iluminação</option>
+            <option>Equipamentos de Proteção Individual</option>
+            <option>Sprays</option>
+            <option>Jardim</option>
+            <option>Acessórios</option>
+            <option>Utilidades Domésticas</option>
+            <option>Cola e Vedação</option>
+            <option>discos para serra mármore </option>
+            <option>Ferramentas Eletricas</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>ID da Âncora (slug) *</label>
+        <input type="text" id="fSlug" placeholder="furadeira-de-impacto-800w"/>
+        <p class="hint">Tudo minúsculo, sem acento, espaços viram hífens. Gerado automaticamente ao digitar o nome.</p>
+      </div>
+
+       <div class="form-group">
+        <label>Página de destino *</label>
+        <select id="fPagina">
+          <option value="promocao.html">promocao.html</option>
+          <option value="ferragens.html">ferragens.html</option>
+          <option value="ferramentas-manuais.html">ferramentas-manuais.html</option>
+          <option value="discos.html">discos.html</option> 
+          <option value="construcao.html">construcao.html</option>
+          <option value="eletrica.html">eletrica.html</option>
+          <option value="hidraulica.html">hidraulica.html</option>
+          <option value="iluminacao.html">iluminacao.html</option>
+          <option value="Epis.html">Epis.html</option>
+          <option value="sprays.html">sprays.html</option>
+          <option value="jardim.html">jardim.html</option>
+          <option value="acessorios.html">acessorios.html</option>
+          <option value="utilidades.html">utilidades.html</option>
+          <option value="cola-vedacao.html">cola-vedacao.html</option>
+          <option value="discos-serra-marmore.html">discos-serra-marmore.html</option>
+          <option value="ferramentas-eletricas.html">ferramentas-eletricas.html</option>
+        </select>
+        <p class="hint">O link final será: página.html#slug-do-produto</p>
+      </div>
+
+      <div class="form-group">
+        <label>Caminho da Imagem</label>
+        <input type="text" id="fImagem" placeholder="produtos/furadeira.jpg ou https://..."/>
+        <p class="hint">Caminho relativo à pasta do site ou URL completa.</p>
+      </div>
+
+      <div class="form-group">
+        <label>Ícone Font Awesome</label>
+        <input type="text" id="fIcone" placeholder="fa-hammer"/>
+        <p class="hint">Classe do ícone sem "fa-solid". Ex: fa-hammer, fa-compact-disc</p>
+      </div>
+
+      <div class="form-group">
+        <label>Tags / Palavras-chave</label>
+        <textarea id="fTags" placeholder="furadeira impacto bateria stanley 20v amarela bivolt broca"></textarea>
+        <p class="hint">Palavras separadas por espaço. Quanto mais, melhor a busca.</p>
+      </div>
+
+      <div class="form-group">
+        <label>Descrição curta</label>
+        <textarea id="fDesc" placeholder="Bivolt, com maleta e jogo de brocas incluso."></textarea>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Badge / Etiqueta <small style="font-weight:400;text-transform:none">(opcional)</small></label>
+          <input type="text" id="fBadge" placeholder="Ex: Oferta, Novo, Popular"/>
+        </div>
+        <div class="form-group">
+          <label>Cor da Badge</label>
+          <select id="fBadgeCls">
+            <option value="badge-red">Vermelho — Oferta / Promoção / Qualidade</option>
+            <option value="badge-gold">Dourado — Popular / Destaque / Recomendado</option>
+            <option value="badge-dark">Preto — Novo / Lançamento / Exclusivo</option>
+            <option value="badge-green">Verde — Em Estoque / Novidade / Disponível</option>
+            <option value="badge-blue">Azul — Mais Vendido / Original / Marca</option>
+          </select>
+        </div>
+      </div>
+
+      <button class="btn btn-primary" onclick="salvarProduto()">
+        <i class="fa-solid fa-floppy-disk"></i>
+        <span id="btnSalvarTxt">Salvar Produto</span>
+      </button>
+      <button class="btn btn-secondary" id="btnCancelar" onclick="cancelarEdicao()" style="display:none">
+        <i class="fa-solid fa-xmark"></i> Cancelar edição
+      </button>
+    </div>
+  </div>
+
+  <!-- TABLE -->
+  <div class="card">
+    <div class="card-header">
+      <i class="fa-solid fa-list"></i>
+      <h2>Produtos Cadastrados</h2>
+    </div>
+
+    <div class="table-toolbar">
+      <div class="table-search">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input type="text" id="tableSearch" placeholder="Filtrar tabela..." oninput="filtrarTabela()"/>
+      </div>
+      <span class="table-count" id="tableCount">0 produtos</span>
+    </div>
+
+    <div class="table-wrap">
+      <table id="produtosTable">
+        <thead>
+          <tr>
+            <th>Foto</th>
+            <th>Produto</th>
+            <th>Preço</th>
+            <th>Categoria</th>
+            <th>Link</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody id="tabelaBody">
+          <tr><td colspan="6"><div class="empty-state"><i class="fa-solid fa-box-open"></i><p>Nenhum produto ainda</p></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div><!-- /admin-wrap -->
+
+<!-- CONFIRM DIALOG -->
+<div class="confirm-overlay" id="confirmOverlay">
+  <div class="confirm-box">
+    <i class="fa-solid fa-triangle-exclamation"></i>
+    <h3>Excluir Produto?</h3>
+    <p id="confirmMsg">Esta ação não pode ser desfeita.</p>
+    <div class="confirm-actions">
+      <button class="btn btn-confirm-cancel" onclick="fecharConfirm()">Cancelar</button>
+      <button class="btn btn-confirm-delete" id="confirmBtn">
+        <i class="fa-solid fa-trash"></i> Excluir
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-admin" id="toastAdmin"></div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════
+   NACAFER ADMIN — admin.html
+   Gerencia o array produtosQuery no localStorage sob a chave
+   "nacafer_produtos" para que o script.js consuma dinamicamente.
+═══════════════════════════════════════════════════════════════ */
+
+const STORAGE_KEY = 'nacafer_produtos';
+
+/* ── Produtos padrão (mesmos do script.js) ── */
+const PRODUTOS_DEFAULT = [
+                         
+];
+
+/* ════════════════════════════════════════════════
+   HELPERS
+════════════════════════════════════════════════ */
+function slugify(s) {
+  return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+    .toLowerCase().replace(/[^a-z0-9\s-]/g,'')
+    .trim().replace(/\s+/g,'-').replace(/-+/g,'-');
+}
+function uid() { return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2,5); }
+function fmt(v) { return Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}); }
+
+/* ════════════════════════════════════════════════
+   STORAGE — Firestore com fallback para localStorage
+════════════════════════════════════════════════ */
+
+/* true quando o Firebase está disponível nesta página */
+function _firebaseDisponivel() {
+  return typeof db !== 'undefined';
+}
+
+async function carregarProdutos() {
+  if (_firebaseDisponivel()) {
+    try {
+      const snap = await db.collection(PRODUTOS_COLLECTION).get();
+      if (!snap.empty) {
+        const lista = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(lista)); // cache
+        return lista;
+      }
+      /* coleção vazia — popula com os produtos padrão */
+      await _semearProdutosDefault();
+      return JSON.parse(JSON.stringify(PRODUTOS_DEFAULT));
+    } catch (err) {
+      console.warn('Firestore indisponível, usando localStorage:', err);
+      return _carregarLocalStorage();
+    }
+  }
+  return _carregarLocalStorage();
+}
+
+function _carregarLocalStorage() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch {}
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(PRODUTOS_DEFAULT));
+  return JSON.parse(JSON.stringify(PRODUTOS_DEFAULT));
+}
+
+/* na primeira vez que o Firestore está vazio, sobe os produtos padrão */
+async function _semearProdutosDefault() {
+  const batch = db.batch();
+  PRODUTOS_DEFAULT.forEach(p => {
+    const { id, ...dados } = p;
+    const ref = db.collection(PRODUTOS_COLLECTION).doc(id);
+    batch.set(ref, dados);
+  });
+  await batch.commit();
+}
+
+/* salva (cria ou atualiza) um único produto no Firestore */
+async function salvarProdutoRemoto(produto) {
+  const { id, ...dados } = produto;
+  if (_firebaseDisponivel()) {
+    await db.collection(PRODUTOS_COLLECTION).doc(id).set(dados);
+  }
+  /* sempre mantém o cache local atualizado também */
+  salvarStorage(produtos);
+}
+
+/* remove um produto do Firestore */
+async function excluirProdutoRemoto(id) {
+  if (_firebaseDisponivel()) {
+    await db.collection(PRODUTOS_COLLECTION).doc(id).delete();
+  }
+  salvarStorage(produtos);
+}
+
+function salvarStorage(lista) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(lista));
+}
+
+/* ════════════════════════════════════════════════
+   STATE
+════════════════════════════════════════════════ */
+let produtos = [];
+let editingId = null;
+let pendingDeleteId = null;
+let filtroAtual = '';
+let carregando = true;
+
+/* ════════════════════════════════════════════════
+   STATS
+════════════════════════════════════════════════ */
+function atualizarStats() {
+  document.getElementById('statTotal').textContent = produtos.length;
+  const cats = new Set(produtos.map(p => p.categoria)).size;
+  document.getElementById('statCats').textContent = cats;
+  const comTags = produtos.filter(p => p.tags && p.tags.trim()).length;
+  document.getElementById('statTags').textContent = comTags;
+  const kb = (new Blob([localStorage.getItem(STORAGE_KEY)||'']).size / 1024).toFixed(1);
+  document.getElementById('statStorage').textContent = kb + ' kb';
+}
+
+/* ════════════════════════════════════════════════
+   TABELA
+════════════════════════════════════════════════ */
+function renderTabela(lista) {
+  const tbody = document.getElementById('tabelaBody');
+
+  if (carregando) {
+    tbody.innerHTML = `<tr><td colspan="6">
+      <div class="empty-state">
+        <i class="fa-solid fa-spinner fa-spin"></i>
+        <p>Carregando produtos do banco de dados...</p>
+      </div></td></tr>`;
+    return;
+  }
+
+  const filtro = filtroAtual.toLowerCase();
+  const filtrados = filtro
+    ? lista.filter(p =>
+        (p.nome+p.categoria+p.tags+p.slug).toLowerCase().includes(filtro))
+    : lista;
+
+  document.getElementById('tableCount').textContent =
+    filtrados.length + ' produto' + (filtrados.length !== 1 ? 's' : '');
+
+  if (!filtrados.length) {
+    tbody.innerHTML = `<tr><td colspan="6">
+      <div class="empty-state">
+        <i class="fa-solid fa-box-open"></i>
+        <p>${filtro ? 'Nenhum resultado para "'+filtro+'"' : 'Nenhum produto cadastrado'}</p>
+      </div></td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtrados.map(p => `
+    <tr id="row-${p.id}" ${editingId===p.id?'class="highlighted"':''}>
+      <td class="td-img">
+        <img src="${p.img||'https://placehold.co/48x48/e8e0d4/7A6040?text=N'}"
+          alt="${p.nome}"
+          onerror="this.src='https://placehold.co/48x48/e8e0d4/7A6040?text=N'"/>
+      </td>
+      <td class="td-name">
+        ${p.nome}
+        <small>${p.slug}</small>
+      </td>
+      <td class="td-price">${p.preco ? fmt(p.preco) : '—'}</td>
+      <td class="td-cat"><span class="cat-pill">${p.categoria}</span></td>
+      <td style="font-size:0.78rem;color:#888;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+        ${p.pagina}#${p.slug}
+      </td>
+      <td class="td-actions">
+        <button class="btn btn-edit" onclick="editarProduto('${p.id}')">
+          <i class="fa-solid fa-pen"></i> Editar
+        </button>
+        <button class="btn btn-delete" onclick="confirmarExcluir('${p.id}','${p.nome.replace(/'/g,"\\'")}')">
+          <i class="fa-solid fa-trash"></i> Excluir
+        </button>
+      </td>
+    </tr>`).join('');
+}
+
+function filtrarTabela() {
+  filtroAtual = document.getElementById('tableSearch').value;
+  renderTabela(produtos);
+}
+
+/* ════════════════════════════════════════════════
+   AUTO-SLUG ao digitar nome
+════════════════════════════════════════════════ */
+document.getElementById('fNome').addEventListener('input', function() {
+  if (!editingId) {
+    document.getElementById('fSlug').value = slugify(this.value);
+  }
+});
+
+/* ════════════════════════════════════════════════
+   SALVAR
+════════════════════════════════════════════════ */
+async function salvarProduto() {
+  const nome      = document.getElementById('fNome').value.trim();
+  const preco     = parseFloat(document.getElementById('fPreco').value) || 0;
+  const categoria = document.getElementById('fCategoria').value;
+  const slug      = document.getElementById('fSlug').value.trim();
+  const pagina    = document.getElementById('fPagina').value;
+  const img       = document.getElementById('fImagem').value.trim();
+  const icone     = document.getElementById('fIcone').value.trim() || 'fa-box';
+  const tags      = document.getElementById('fTags').value.trim();
+  const desc      = document.getElementById('fDesc').value.trim();
+  const badgeTxt  = document.getElementById('fBadge').value.trim();
+  const badgeCls  = document.getElementById('fBadgeCls').value;
+  const badge     = badgeTxt ? { text: badgeTxt, cls: badgeCls } : null;
+
+  /* validação */
+  if (!nome)      { shake('fNome');      showToastAdmin('⚠️ Informe o nome'); return; }
+  if (!categoria) { shake('fCategoria'); showToastAdmin('⚠️ Selecione a categoria'); return; }
+  if (!slug)      { shake('fSlug');      showToastAdmin('⚠️ Informe o ID âncora'); return; }
+  if (!pagina)    { shake('fPagina');    showToastAdmin('⚠️ Selecione a página'); return; }
+
+  const btn = document.querySelector('.btn-primary');
+  const originalBtnHTML = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Salvando...';
+
+  let produtoFinal;
+
+  if (editingId) {
+    /* EDITAR */
+    const idx = produtos.findIndex(p => p.id === editingId);
+    if (idx > -1) {
+      produtos[idx] = { ...produtos[idx], nome, preco, categoria, slug, pagina, img, icone, tags, desc, badge };
+      produtoFinal = produtos[idx];
+    }
+  } else {
+    /* NOVO */
+    produtoFinal = { id: uid(), nome, preco, categoria, slug, pagina, img, icone, tags, desc, badge };
+    produtos.push(produtoFinal);
+  }
+
+  try {
+    await salvarProdutoRemoto(produtoFinal);
+    showToastAdmin(editingId
+      ? '<i class="fa-solid fa-check"></i> Produto atualizado!'
+      : '<i class="fa-solid fa-check"></i> Produto adicionado!');
+  } catch (err) {
+    console.error(err);
+    showToastAdmin('⚠️ Erro ao salvar — verifique sua conexão');
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = originalBtnHTML;
+
+  limparForm();
+  renderTabela(produtos);
+  atualizarStats();
+}
+
+/* ════════════════════════════════════════════════
+   EDITAR
+════════════════════════════════════════════════ */
+function editarProduto(id) {
+  const p = produtos.find(p => p.id === id);
+  if (!p) return;
+
+  editingId = id;
+
+  document.getElementById('fNome').value      = p.nome;
+  document.getElementById('fPreco').value     = p.preco || '';
+  document.getElementById('fCategoria').value = p.categoria;
+  document.getElementById('fSlug').value      = p.slug;
+  document.getElementById('fPagina').value    = p.pagina;
+  document.getElementById('fImagem').value    = p.img || '';
+  document.getElementById('fIcone').value     = p.icone || '';
+  document.getElementById('fTags').value      = p.tags || '';
+  document.getElementById('fDesc').value      = p.desc || '';
+  document.getElementById('fBadge').value     = p.badge ? p.badge.text : '';
+  document.getElementById('fBadgeCls').value  = p.badge ? p.badge.cls : 'badge-red';
+
+  document.getElementById('formTitle').textContent  = 'Editando Produto';
+  document.getElementById('btnSalvarTxt').textContent = 'Atualizar Produto';
+  document.getElementById('editBanner').classList.add('visible');
+  document.getElementById('btnCancelar').style.display = 'flex';
+  document.getElementById('formCard').classList.add('editing');
+
+  renderTabela(produtos);
+
+  /* rola até o form */
+  document.getElementById('formCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function cancelarEdicao() {
+  editingId = null;
+  limparForm();
+  renderTabela(produtos);
+}
+
+/* ════════════════════════════════════════════════
+   EXCLUIR
+════════════════════════════════════════════════ */
+function confirmarExcluir(id, nome) {
+  pendingDeleteId = id;
+  document.getElementById('confirmMsg').textContent = `"${nome}" será removido permanentemente.`;
+  document.getElementById('confirmOverlay').classList.add('open');
+  document.getElementById('confirmBtn').onclick = () => excluirProduto(id);
+}
+
+function fecharConfirm() {
+  document.getElementById('confirmOverlay').classList.remove('open');
+  pendingDeleteId = null;
+}
+
+async function excluirProduto(id) {
+  const nomeRemovido = produtos.find(p => p.id === id)?.nome || '';
+  produtos = produtos.filter(p => p.id !== id);
+
+  try {
+    await excluirProdutoRemoto(id);
+    showToastAdmin('<i class="fa-solid fa-trash"></i> Produto excluído');
+  } catch (err) {
+    console.error(err);
+    showToastAdmin('⚠️ Erro ao excluir — verifique sua conexão');
+  }
+
+  fecharConfirm();
+  renderTabela(produtos);
+  atualizarStats();
+}
+
+/* ════════════════════════════════════════════════
+   HELPERS DE UI
+════════════════════════════════════════════════ */
+function limparForm() {
+  ['fNome','fPreco','fSlug','fImagem','fIcone','fTags','fDesc','fBadge'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  document.getElementById('fCategoria').value = '';
+  document.getElementById('fPagina').value = '';
+  editingId = null;
+  document.getElementById('formTitle').textContent    = 'Novo Produto';
+  document.getElementById('btnSalvarTxt').textContent = 'Salvar Produto';
+  document.getElementById('editBanner').classList.remove('visible');
+  document.getElementById('btnCancelar').style.display = 'none';
+  document.getElementById('formCard').classList.remove('editing');
+}
+
+function shake(id) {
+  const el = document.getElementById(id);
+  el.style.borderColor = '#D41010';
+  el.style.animation = 'none';
+  requestAnimationFrame(() => {
+    el.style.animation = 'shake 0.4s ease';
+  });
+  setTimeout(() => { el.style.borderColor = ''; }, 1500);
+}
+
+let _toastT;
+function showToastAdmin(html) {
+  const el = document.getElementById('toastAdmin');
+  el.innerHTML = html;
+  el.classList.add('show');
+  clearTimeout(_toastT);
+  _toastT = setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+/* fechar confirm ao clicar fora */
+document.getElementById('confirmOverlay').addEventListener('click', function(e) {
+  if (e.target === this) fecharConfirm();
+});
+
+/* ─── shake keyframe via JS ─── */
+const style = document.createElement('style');
+style.textContent = `
+  @keyframes shake {
+    0%,100%{transform:translateX(0)}
+    20%{transform:translateX(-6px)}
+    40%{transform:translateX(6px)}
+    60%{transform:translateX(-4px)}
+    80%{transform:translateX(4px)}
+  }`;
+document.head.appendChild(style);
+
+/* ════════════════════════════════════════════════
+   INIT
+════════════════════════════════════════════════ */
+renderTabela(produtos); // mostra estado de "carregando"
+atualizarStats();
+
+(async function init() {
+  produtos = await carregarProdutos();
+  carregando = false;
+  renderTabela(produtos);
+  atualizarStats();
+})();
+</script>
+</body>
+</html>
